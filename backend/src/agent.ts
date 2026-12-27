@@ -4,8 +4,9 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { z } from "zod";
 import { requireUser } from "./users.js";
-import { Dish } from "./models.js";
+import { Dish, User } from "./models.js";
 import { priceLimit, chatAllergens } from "./guards.js";
+
 
 type Pending = { id: string; total: number; needsExtra: boolean; approvedOnce: boolean };
 type Session = { history: ModelMessage[]; pending?: Pending; limit?: number; limitFresh?: boolean; avoid?: string[] };
@@ -126,13 +127,15 @@ export async function chat(userId: string, token: string, message: string) {
       });
     }
 
-    const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
+        const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
     const messages: ModelMessage[] = [...session.history, { role: "user", content: message }];
     const names = await Dish.distinct("name");
-    console.log("dish names:", names.length);
+    const me = await User.findById(userId).lean();
+    const facts = `User's diet: ${me?.diet}. User's ONLY allergies: ${[...(me?.allergens ?? []), ...(session.avoid ?? [])].join(", ") || "none"}.
+Never claim any other allergy. The app blocks unsafe dishes when adding them.`;
     const result = await generateText({
       model: google(process.env.GEMINI_MODEL || "gemini-3.5-flash"),
-            instructions: `${RULES}\nDish names on the menu (use these in "dish"; for categories like dessert, pick the names that fit):\n${names.join(", ")}`,
+      instructions: `${RULES}\n${facts}\nDish names on the menu (use these in "dish"; for categories like dessert, pick the names that fit):\n${names.join(", ")}`,
       messages,
       tools,
       stopWhen: isStepCount(10),
