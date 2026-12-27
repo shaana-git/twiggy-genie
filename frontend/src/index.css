@@ -1,0 +1,22 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; }
+input, select, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #8886; }
+button { background: #e8590c; color: white; cursor: pointer; }
+button:disabled { opacity: 0.5; }
+button.link { background: none; color: #e8590c; border: none; }
+.error { color: #e03131; }
+.auth { display: flex; flex-direction: column; gap: 8px; max-width: 320px; margin: 40px auto; padding: 0 16px; }
+.layout { display: flex; gap: 16px; max-width: 900px; margin: auto; padding: 16px; height: 100vh; box-sizing: border-box; }
+main { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1 { font-size: 1.4rem; margin: 0; }
+.messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.msg { padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; max-width: 80%; }
+.msg.you { align-self: flex-end; background: #e8590c; color: white; }
+.msg.genie { align-self: flex-start; background: #8882; }
+details { font-size: 0.8rem; margin-top: 6px; }
+code { display: block; overflow-wrap: anywhere; }
+main form { display: flex; gap: 8px; }
+main form input { flex: 1; }
+aside { width: 240px; border-left: 1px solid #8884; padding-left: 16px; }
+@media (max-width: 600px) { .layout { flex-direction: column; } aside { width: auto; border: none; padding: 0; } }
