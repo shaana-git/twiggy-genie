@@ -30,6 +30,7 @@ function buildServer(user: any) {
     description: "Find open restaurants in the user's city with dishes safe for their diet and allergies. maxPrice is per dish in rupees, maxEta in minutes.",
     inputSchema: z.object({
       dish: z.string().optional(),
+      minSpice: z.number().optional(),
       cuisine: z.string().optional(), veg: z.boolean().optional(), maxPrice: z.number().optional(),
       minRating: z.number().optional(), maxEta: z.number().optional(),
       restaurant: z.string().optional(),

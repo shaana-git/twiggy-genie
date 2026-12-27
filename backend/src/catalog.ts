@@ -8,6 +8,7 @@ export const searchInput = z.object({
   cuisine: z.string().optional(),
   restaurant: z.string().optional(),
   veg: z.enum(["true", "false"]).optional(),
+  minSpice: z.coerce.number().optional(),
   maxPrice: z.coerce.number().optional(),
   minRating: z.coerce.number().optional(),
   maxEta: z.coerce.number().optional(),
@@ -29,6 +30,7 @@ export async function searchRestaurants(user: any, q: z.infer<typeof searchInput
         (d) =>
           d.restaurant_id === r._id &&
           !blockReason(d, user) &&
+          (!q.minSpice || (d.spice_level ?? 0) >= q.minSpice) &&
           (!q.dish || q.dish.toLowerCase().split(/\s+/).every((w) => d.name.toLowerCase().includes(w))) &&
           (q.veg !== "true" || d.veg_type === "veg") &&
           (!q.maxPrice || d.price <= q.maxPrice) &&
