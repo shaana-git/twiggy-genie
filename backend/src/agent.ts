@@ -4,9 +4,9 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { z } from "zod";
 import { requireUser } from "./users.js";
-import { Dish, User, Restaurant } from "./models.js";
-import { priceLimit, chatAllergens } from "./guards.js";
-import { blockReason } from "./rules.js";
+import { Dish, User, Restaurant, Order } from "./models.js";
+import { priceLimit, chatAllergens, pickUsual, mealFor } from "./guards.js";
+import { blockReason, travelMinutes } from "./rules.js";
 
 type Pending = { id: string; total: number; needsExtra: boolean; approvedOnce: boolean };
 type Session = { history: ModelMessage[]; pending?: Pending; limit?: number; limitFresh?: boolean; avoid?: string[] };
@@ -93,6 +93,67 @@ export async function chat(userId: string, token: string, message: string) {
         const lines = p.items.map((i: any) => `${i.qty} x ${i.name}: ₹${i.price * i.qty}`).join("\n");
         return await remember(`Your cart:\n${lines}\nTotal: ₹${p.total}\nReply "yes" to place the order.`);
       }
+    }
+
+        if (/\b(usual|reorder|order again|same as (last time|before))\b/i.test(message)) {
+      const current = await call("view_cart", {});
+      if (current.items.length) return await remember(`Your cart has items. Say "empty my cart" first.`);
+
+      let orders = await Order.find({ userId, status: { $ne: "CANCELLED" } }).sort({ createdAt: -1 }).limit(20).lean();
+      const from = message.match(/\bfrom\s+(.+?)[\s.?!]*$/i)?.[1]?.toLowerCase();
+      if (from) {
+                const orderedFrom = orders.map((o) => o.restaurantId ?? "");
+        const ids = (await Restaurant.find().where("_id").in(orderedFrom).lean())
+          .filter((r) => r.name.toLowerCase() === from).map((r) => r._id);
+        orders = orders.filter((o) => ids.includes(o.restaurantId!));
+      }
+      const usual = pickUsual(orders);
+      if (!usual) return await remember("I couldn't find a past order for that yet.");
+
+      session.avoid = [...new Set([...(session.avoid ?? []), ...chatAllergens(message)])];
+      const skipped: string[] = [];
+      for (const i of usual.items) {
+        const unsafeDish = await Dish.exists({ _id: i.dishId, allergens: { $in: session.avoid } });
+        const added = unsafeDish ? { error: "has something you asked to avoid" }
+          : await call("add_to_cart", { dishId: i.dishId, quantity: i.qty });
+        if (added.error) skipped.push(`${i.name}: ${added.error}`);
+      }
+      const note = skipped.length ? `\nSkipped: ${skipped.join("; ")}` : "";
+
+      const p = await call("preview_order", {});
+      if (p.error) return await remember(`I couldn't rebuild your usual. ${p.error}${note}`);
+      const max = priceLimit(message);
+      if (max && p.total > max) return await remember(`Your usual is ₹${p.total}, above ₹${max}. Change the cart first.`);
+
+      session.pending = { id: p.confirmationId, total: p.total, needsExtra: p.needsExtraConfirmation, approvedOnce: false };
+      const lines = p.items.map((i: any) => `${i.qty} x ${i.name}: ₹${i.price * i.qty}`).join("\n");
+      return await remember(`Your usual:\n${lines}\nTotal: ₹${p.total}, about ${p.etaMinutes} min${note}\nReply "yes" to place the order.`);
+    }
+
+        if (/^\s*(suggest( me)?( something)?( to eat)?( (for )?now)?|what should i eat( now)?)[\s.?!]*$/i.test(message)) {
+      const profile = (await User.findById(userId).lean())!;
+      const meal = mealFor();
+      const places = await Restaurant.find({ city: profile.city, is_open: true }).lean();
+      const byId = new Map(places.map((r) => [r._id, r]));
+      const dishes = await Dish.find({ restaurant_id: { $in: places.map((r) => r._id) } }).lean();
+      const avoid = [...profile.allergens, ...(session.avoid ?? [])];
+      const seen = new Set<string>();
+      const picks = dishes
+        .filter((d) => meal.words.test(d.name) && d.price <= profile.budget &&
+          !blockReason(d, { diet: profile.diet, allergens: avoid }))
+        .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+        .filter((d) => {
+          const base = d.name.replace(/\s*\(.*\)/, "");
+          return !seen.has(base) && !!seen.add(base);
+        })
+        .slice(0, 3)
+        .map((d, i) => {
+          const r = byId.get(d.restaurant_id)!;
+          return `${i + 1}. ${d.name} from ${r.name}: ₹${d.price}, about ${d.prep_minutes + travelMinutes(r, profile)} min`;
+        });
+      return await remember(picks.length
+        ? `It's ${meal.name} time. You could try:\n${picks.join("\n")}\nWhich one would you like?`
+        : `I couldn't find a safe ${meal.name} option within your budget. What are you craving?`);
     }
 
     // 2. Otherwise the model works with the other MCP tools

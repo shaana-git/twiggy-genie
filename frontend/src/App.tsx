@@ -183,6 +183,10 @@ function Chat({ token, onLogout }: { token: string; onLogout: () => void }) {
           {busy && <div className="msg genie">Thinking…</div>}
         </div>
         {waiting && <button disabled={busy} onClick={() => send("yes")}>✓ Yes, place the order</button>}
+        <div style={{ display: "flex", gap: 8 }}>
+          <button disabled={busy} onClick={() => send("order my usual")}> My usual</button>
+          <button disabled={busy} onClick={() => send("suggest something to eat")}> Suggest for now</button>
+        </div>
         <form onSubmit={(e) => { e.preventDefault(); send(input); }}>
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Order something…" maxLength={500} />
           <button type="button" disabled={busy || listening} onClick={listen}>
