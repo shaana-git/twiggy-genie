@@ -20,6 +20,7 @@ test("enforces each diet", () => {
 test("reads a price limit but not a time", () => {
   assert.equal(priceLimit("something spicy under ₹300"), 300);
   assert.equal(priceLimit("arrives within 30 minutes"), undefined);
+    assert.equal(priceLimit("is there anything for 150"), 150);
 });
 
 test("picks up allergies said in chat", () => {

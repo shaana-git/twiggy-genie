@@ -1,7 +1,8 @@
 // "under 300" -> 300, but "within 30 mins" is a time, not money
 export function priceLimit(message: string) {
-  const found = message.match(/(?:under|below|within)\s*(?:₹|rs\.?\s*)?(\d+)(?!\d|\s*min)/i);
-  return found ? Number(found[1]) : undefined;
+  const found = message.match(
+    /(?:(?:under|below|within|less than|up ?to)\s*(?:₹|rs\.?\s*)?(\d+)|\bfor\s*(?:₹|rs\.?\s*)?(\d{3,}))(?!\d|\s*min)/i);
+  return found ? Number(found[1] ?? found[2]) : undefined;
 }
 
 const WORDS: [string, string[]][] = [

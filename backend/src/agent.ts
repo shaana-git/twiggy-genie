@@ -4,9 +4,9 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { z } from "zod";
 import { requireUser } from "./users.js";
-import { Dish, User } from "./models.js";
+import { Dish, User, Restaurant } from "./models.js";
 import { priceLimit, chatAllergens } from "./guards.js";
-
+import { blockReason } from "./rules.js";
 
 type Pending = { id: string; total: number; needsExtra: boolean; approvedOnce: boolean };
 type Session = { history: ModelMessage[]; pending?: Pending; limit?: number; limitFresh?: boolean; avoid?: string[] };
@@ -129,13 +129,18 @@ export async function chat(userId: string, token: string, message: string) {
 
         const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
     const messages: ModelMessage[] = [...session.history, { role: "user", content: message }];
-    const names = await Dish.distinct("name");
-    const me = await User.findById(userId).lean();
-    const facts = `User's diet: ${me?.diet}. User's ONLY allergies: ${[...(me?.allergens ?? []), ...(session.avoid ?? [])].join(", ") || "none"}.
-Never claim any other allergy. The app blocks unsafe dishes when adding them.`;
+    const me = (await User.findById(userId).lean())!;
+    const avoid = [...me.allergens, ...(session.avoid ?? [])];
+    const open = await Restaurant.find({ city: me.city, is_open: true }).distinct("_id");
+    const menu = await Dish.find({ restaurant_id: { $in: open } }).lean();
+    const names = [...new Set(menu
+      .filter((d) => !blockReason(d, { diet: me.diet, allergens: avoid }))
+      .map((d) => d.name))];
+    const facts = `User's diet: ${me.diet}. User's ONLY allergies: ${avoid.join(", ") || "none"}.
+Never claim any other allergy.`;
     const result = await generateText({
       model: google(process.env.GEMINI_MODEL || "gemini-3.5-flash"),
-      instructions: `${RULES}\n${facts}\nDish names on the menu (use these in "dish"; for categories like dessert, pick the names that fit):\n${names.join(", ")}`,
+      instructions: `${RULES}\n${facts}\nThese are the ONLY dishes this user can order. Never offer anything else. If none fits the request (e.g. no dessert here), say so and offer something from this list:\n${names.join(", ")}`,
       messages,
       tools,
       stopWhen: isStepCount(10),

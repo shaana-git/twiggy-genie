@@ -95,12 +95,30 @@ function Chat({ token, onLogout }: { token: string; onLogout: () => void }) {
     api("/cart", token).then(setCart).catch(onLogout); // bad token: log out
   }, []);
 
-  useEffect(() => {
+    useEffect(() => {
     if (!orderId) return;
-    const check = () => api(`/orders/${orderId}`, token).then((o) => setStatus(o.status)).catch(() => {});
-    check();
-    const timer = setInterval(check, 5000);
-    return () => clearInterval(timer);
+    const stop = new AbortController();
+    (async () => {
+      const res = await fetch(`/api/orders/${orderId}/stream`, {
+        headers: { Authorization: `Bearer ${token}` }, signal: stop.signal,
+      });
+      if (!res.ok || !res.body) return;
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const events = buffer.split("\n\n");
+        buffer = events.pop()!; // keep the unfinished part
+        for (const event of events) {
+          const next: string = JSON.parse(event.slice(6)).status;
+          setStatus(next);
+          setMessages((m) => [...m, { from: "genie", text: `Order update: ${next.replaceAll("_", " ")}` }]);
+        }
+      }
+    })().catch(() => {});
+    return () => stop.abort();
   }, [orderId]);
 
   async function send(text: string) {

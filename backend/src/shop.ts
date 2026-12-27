@@ -139,3 +139,25 @@ shop.post("/orders", async (req, res) => {
 });
 shop.get("/orders/:id", async (req, res) => { res.json(await trackOrder(res.locals.user, String(req.params.id))); });
 shop.post("/orders/:id/cancel", async (req, res) => { res.json(await cancelOrder(res.locals.user, String(req.params.id))); });
+
+shop.get("/orders/:id/stream", async (req, res) => {
+  const user = res.locals.user;
+  const id = String(req.params.id);
+  await trackOrder(user, id); // 404 if it isn't this user's order
+
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+  let last = "";
+  const push = async () => {
+    try {
+      const { status } = await trackOrder(user, id);
+      if (status !== last) res.write(`data: ${JSON.stringify({ status })}\n\n`);
+      last = status;
+      if (status === "DELIVERED" || status === "CANCELLED") res.end();
+    } catch {
+      res.end();
+    }
+  };
+  const timer = setInterval(() => { if (!res.writableEnded) push(); }, 2000);
+  res.on("close", () => clearInterval(timer));
+  await push();
+});
