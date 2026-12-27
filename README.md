@@ -108,3 +108,21 @@ the "offer an alternative" or "ignore injection" expectations.
 - Open or closed uses `is_open`, not `open_hours`.
 - ETA assumes straight-line travel at 20 km/h.
 - Replies are not streamed.
+
+## Test login
+demo@twiggy.test / Demo@12345 (also see `backend/.env.example` for setup)
+
+## Feature status
+| Feature | Status |
+|---|---|
+| Auth, commerce API, MCP server, agent, guardrails, evals | Done (see Limitations) |
+| Live order tracking, voice | Done |
+| Order my usual, time-of-day suggestions | Done |
+| Streaming replies, group orders | Not built |
+
+## AI usage log
+- Claude planned the steps and wrote most of the code.
+- I set up the project, added the code, ran it, tested it, reported errors and deployed it.
+- Gemini runs the Genie agent.
+- Checked by running: tests, 40-intent evals, live safety checks.
+- Fixed after testing: unavailable desserts offered, a wrong allergy claim, voice sending many messages.

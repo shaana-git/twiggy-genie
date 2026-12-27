@@ -19,3 +19,25 @@ The model asks one question when a request is vague or refers to nothing
 Genie offered desserts that could not be ordered, because it saw dish names from
 every city. It now sees only dishes this user can order from open restaurants.
 Average tool calls fell from 2.4 to 1.3 in the evals.
+
+## Diagram
+```mermaid
+flowchart LR
+  UI[React app] --> Agent[Genie agent] --> MCP[MCP /mcp]
+  Ext[Other AI assistants] --> MCP
+  MCP --> S[Services and safety rules] --> DB[(MongoDB)]
+  UI --> REST[REST API] --> S
+```
+
+## Data model
+- users: diet, allergens, city, address, budget, token hashes
+- restaurants, dishes (dish belongs to a restaurant)
+- carts: one per user
+- confirmations: user, cart hash, expiry, used
+- orders: user, items, total, status
+
+## Trade-offs
+- One Render service: simple, but sleeps when idle.
+- Chat memory in server memory: simple, but lost on restart.
+- Ordering handled in code after "yes": safer, less flexible.
+- Free Gemini tier: no cost, but a daily limit.
