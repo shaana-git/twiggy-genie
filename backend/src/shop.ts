@@ -112,9 +112,13 @@ export async function cancelOrder(user: any, orderId: string) {
 
 export function startSimulator(everyMs = 20_000) {
   setInterval(async () => {
-    // go backwards, so an order moves only one step per tick
-    for (let i = STATUSES.length - 2; i >= 0; i--)
-      await Order.updateMany({ status: STATUSES[i] }, { status: STATUSES[i + 1] });
+    try {
+      // go backwards, so an order moves only one step per tick
+      for (let i = STATUSES.length - 2; i >= 0; i--)
+        await Order.updateMany({ status: STATUSES[i] }, { status: STATUSES[i + 1] });
+    } catch (e) {
+      console.error("simulator:", (e as Error).message); // try again next tick
+    }
   }, everyMs);
 }
 

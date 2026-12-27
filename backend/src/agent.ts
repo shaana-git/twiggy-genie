@@ -33,7 +33,7 @@ export async function chat(userId: string, token: string, message: string) {
   const session = sessions.get(userId) ?? { history: [] };
   sessions.set(userId, session);
   const trace: { tool: string; args: unknown; ok: boolean }[] = [];
-  let tokens = 0;
+   let tokens = { input: 0, output: 0 };
 
   const mcpClient = new Client({ name: "genie", version: "1.0.0" });
   const url = new URL(`http://localhost:${process.env.PORT || 3000}/mcp`);
@@ -88,7 +88,7 @@ export async function chat(userId: string, token: string, message: string) {
       if (!session.limitFresh) session.limit = undefined;
       session.limitFresh = false;
     }
-    
+
     let preview: any;
 
     const tools: ToolSet = {};
@@ -121,7 +121,7 @@ export async function chat(userId: string, token: string, message: string) {
       tools,
       stopWhen: isStepCount(10),
     });
-    tokens = result.usage.totalTokens ?? 0;
+        tokens = { input: result.usage.inputTokens ?? 0, output: result.usage.outputTokens ?? 0 };
     session.history = [...messages, ...result.responseMessages];
     while (session.history.length > 30 || (session.history[0] && session.history[0].role !== "user"))
       session.history.shift();
