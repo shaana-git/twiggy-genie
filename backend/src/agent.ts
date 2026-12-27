@@ -95,7 +95,13 @@ export async function chat(userId: string, token: string, message: string) {
       }
     }
 
-        if (/\b(usual|reorder|order again|same as (last time|before))\b/i.test(message)) {
+        if (/^\s*(empty|clear)( my| the)? cart[\s.!]*$/i.test(message)) {
+      const current = await call("view_cart", {});
+      for (const i of current.items) await call("add_to_cart", { dishId: i.dishId, quantity: 0 });
+      return await remember("Your cart is empty.");
+    }
+    
+    if (/\b(usual|reorder|order again|same as (last time|before))\b/i.test(message)) {
       const current = await call("view_cart", {});
       if (current.items.length) return await remember(`Your cart has items. Say "empty my cart" first.`);
 
