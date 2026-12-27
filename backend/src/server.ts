@@ -36,6 +36,10 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
     console.error("Gemini:", status, e?.lastError?.message ?? e?.message);
     return res.status(429).json({ error: "Genie is busy right now (AI limit reached). Please try again later." });
   }
+  
+    if ((err as any)?.name === "TimeoutError")
+    return res.status(504).json({ error: "Genie took too long. Please try again." });
+
   console.error(err);
   res.status(500).json({ error: "Something went wrong" });
 });
