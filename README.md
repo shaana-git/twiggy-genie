@@ -15,6 +15,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 - Genie chat agent with tool trace, live cart and multi-turn edits
 - Live order updates in the chat (SSE)
 - Voice ordering (Chrome or Edge)
+- "Order my usual" rebuilds your most frequent order, with the same safety checks
+- Time-of-day suggestions (breakfast, lunch, snacks, dinner)
 
 ## Safety rules
 - Dishes that break the user's diet or contain their allergens are blocked
