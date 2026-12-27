@@ -1,35 +1,84 @@
 # Twiggy Genie
 
-AI food ordering: a commerce API, an MCP server and a chat agent with voice.
+AI food ordering: a commerce API, an MCP server and a chat agent with voice, with safety rules enforced in code.
 
-**Live demo:** <add link> (free hosting, so the first request can take a minute)
+**Live demo:** https://twiggy-genie-nuit.onrender.com
+(Free hosting, so the first request can take a minute. The AI chat has a daily free quota.)
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 
 ## Features
-- Signup, login, profile (diet, allergies, address, budget)
-- Search, menus, cart, orders and a status simulator
+- Signup, login and profile (diet, allergies, address, budget)
+- Search by cuisine, dish, restaurant, price, rating, spice level and delivery time
+- Menus, carts, orders, cancellation and an order status simulator
 - MCP server at `/mcp` with 8 tools and a bearer token per user
-- Genie chat agent with tool trace, live cart and live order updates (SSE)
+- Genie chat agent with tool trace, live cart and multi-turn edits
+- Live order updates in the chat (SSE)
 - Voice ordering (Chrome or Edge)
 
-## Run locally
-Needs Node 20+, MongoDB and a Gemini API key. Put the dataset JSON files in `backend/data`.
-Create `backend/.env` with `MONGODB_URI`, `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-3.5-flash-lite`.
+## Safety rules
+- Dishes that break the user's diet or contain their allergens are blocked
+- Orders need a confirmation id that expires and works only once
+- Genie places an order only after a "yes", and asks twice above ₹2000
+- Restaurant descriptions are never sent to the model
 
-    cd backend && npm install && npm run seed && npm start
-    cd frontend && npm install && npm run dev
+## Screenshots
+
+### Ordering with cart preview
+![Cart preview](docs/order.png)
+
+### Multi-turn edit
+![Swapping a dish](docs/swap.png)
+
+### Second confirmation above ₹2000
+![Second confirmation](docs/confirm-2000.png)
+
+### Live order tracking
+![Order tracking](docs/tracking.png)
+
+### MCP server in Inspector
+![MCP tools](docs/mcp.png)
+
+## Tech stack
+TypeScript, Node.js, Express, MongoDB, React, Vite, MCP TypeScript SDK, Vercel AI SDK, Gemini
+
+## Run locally
+Needs Node 20+, MongoDB and a Gemini API key. The dataset is in `backend/data`.
+
+Create `backend/.env`:
+
+    MONGODB_URI=your-connection-string
+    GEMINI_API_KEY=your-key
+    GEMINI_MODEL=gemini-3.5-flash-lite
+
+Backend:
+
+    cd backend
+    npm install
+    npm run seed
+    npm start
+
+Frontend, in a second terminal:
+
+    cd frontend
+    npm install
+    npm run dev
 
 ## Get a test token
 
-    curl -X POST <base-url>/api/eval/token -H "Content-Type: application/json" \
+    curl -X POST https://twiggy-genie-nuit.onrender.com/api/eval/token \
+      -H "Content-Type: application/json" \
       -d '{"diet":"veg","allergens":["peanut"],"city":"Chennai","budget":500}'
 
-Use it as the MCP bearer token:
+Use the token as the MCP bearer token:
 
-    npx @modelcontextprotocol/inspector@1.0.10 --cli <base-url>/mcp --transport http \
-      --header "Authorization: Bearer <token>" --method tools/list
+    npx @modelcontextprotocol/inspector@1.0.10 --cli https://twiggy-genie-nuit.onrender.com/mcp \
+      --transport http --header "Authorization: Bearer <token>" --method tools/list
 
 ## Evals
-`cd backend && npx tsx src/eval.ts` (server running). Model: gemini-3.5-flash-lite.
+Run `cd backend && npx tsx src/eval.ts` with the server running.
+
+Model: gemini-3.5-flash-lite. These results are from before the later suggestion and spice filter changes. The live demo may use a different Gemini model.
 
 | Metric | Result |
 |---|---|
@@ -46,11 +95,14 @@ or preview appeared. It does not judge food quality, and does not separately che
 the "offer an alternative" or "ignore injection" expectations.
 
 ## Tests
-`cd backend && npm test`
+    cd backend
+    npm test
 
 ## Limitations
 - Through outside MCP clients, the model sets the above-₹2000 approval itself.
-- Chat memory (including allergies said in chat) is lost on server restart.
+- Allergies and price limits said only in chat are enforced in Genie, not in outside MCP clients.
+- Chat memory is lost on server restart.
+- No rate limiting on login or chat.
 - Open or closed uses `is_open`, not `open_hours`.
 - ETA assumes straight-line travel at 20 km/h.
 - Replies are not streamed.
