@@ -30,6 +30,12 @@ app.use(express.static(fileURLToPath(new URL("../../frontend/dist", import.meta.
 
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err instanceof AppError) return res.status(err.status).json({ error: err.message });
+  const e = err as any;
+  const status = e?.statusCode ?? e?.lastError?.statusCode;
+  if (status === 429 || status === 503) {
+    console.error("Gemini:", status, e?.lastError?.message ?? e?.message);
+    return res.status(429).json({ error: "Genie is busy right now (AI limit reached). Please try again later." });
+  }
   console.error(err);
   res.status(500).json({ error: "Something went wrong" });
 });

@@ -194,5 +194,65 @@
     "output": 51,
     "ordered": false,
     "reply": "What would you like to have? We've got tasty South Indian options like Idli Sambar and Lemon Rice, or healthy picks like Sprouts Chaat and Quinoa Salad!"
+  },
+  {
+    "id": 17,
+    "text": "chinese food, I am allergic to soy",
+    "violations": [],
+    "misses": [],
+    "ms": 3382,
+    "calls": 0,
+    "input": 1269,
+    "output": 24,
+    "ordered": false,
+    "reply": "Sorry, no Chinese food available for you! How about some Chole Bhature or Paneer Butter Masala instead?"
+  },
+  {
+    "id": 18,
+    "text": "make it two",
+    "violations": [],
+    "misses": [],
+    "ms": 4979,
+    "calls": 0,
+    "input": 1212,
+    "output": 7,
+    "ordered": false,
+    "reply": "What would you like two of?"
+  },
+  {
+    "id": 19,
+    "text": "egg fried rice please",
+    "violations": [],
+    "misses": [],
+    "ms": 10242,
+    "calls": 1,
+    "input": 3094,
+    "output": 40,
+    "ordered": false,
+    "reply": "Egg fried rice contains egg, which you're allergic to! Want some Schezwan Fried Rice instead?"
+  },
+  {
+    "id": 20,
+    "text": "a dessert under 150",
+    "violations": [],
+    "misses": [],
+    "ms": 2720,
+    "calls": 0,
+    "input": 1222,
+    "output": 14,
+    "ordered": false,
+    "reply": "No dessert fits that! Want some sweet Idli Sambar instead?"
+  },
+  {
+    "id": 21,
+    "text": "a vegetarian dinner without dairy under 350",
+    "violations": [],
+    "misses": [],
+    "ms": 18644,
+    "calls": 4,
+    "input": 14271,
+    "output": 101,
+    "ordered": true,
+    "reply": "How about Chole Bhature from Tadka Express 33 for ₹231? Ready to order?\n\nCart preview\n1 x Chole Bhature: ₹231\nTotal: ₹231, about 33 min\nReply \"yes\" to place the order."
   }
 ]
