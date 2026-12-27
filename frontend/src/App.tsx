@@ -91,6 +91,27 @@ function Chat({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [orderId, setOrderId] = useState("");
   const [status, setStatus] = useState("");
 
+    const [listening, setListening] = useState(false);
+
+    function listen() {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) return alert("Voice needs Chrome or Edge");
+    speechSynthesis.cancel();
+    const rec = new SR();
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    let heard = "";
+    // only remember what was heard; keep replacing it with the latest version
+    rec.onresult = (e: any) => { heard = e.results[e.results.length - 1][0].transcript; };
+    // send ONE message, after you stop speaking
+    rec.onend = () => {
+      setListening(false);
+      if (heard.trim()) send(heard, true);
+    };
+    setListening(true);
+    rec.start();
+  }
+
   useEffect(() => {
     api("/cart", token).then(setCart).catch(onLogout); // bad token: log out
   }, []);
@@ -121,7 +142,7 @@ function Chat({ token, onLogout }: { token: string; onLogout: () => void }) {
     return () => stop.abort();
   }, [orderId]);
 
-  async function send(text: string) {
+      async function send(text: string, spoken = false) {
     if (!text.trim() || busy) return;
     setInput("");
     setBusy(true);
@@ -131,6 +152,10 @@ function Chat({ token, onLogout }: { token: string; onLogout: () => void }) {
       setMessages((m) => [...m, { from: "genie", text: r.reply, trace: r.trace }]);
       setCart(r.cart);
       setWaiting(r.awaitingConfirmation);
+      if (spoken) {
+        speechSynthesis.cancel(); // stop any earlier reply first
+        speechSynthesis.speak(new SpeechSynthesisUtterance(r.reply.replace(/ID [a-f0-9]{24},?/, "")));
+      }
       const placed = r.reply.match(/ID ([a-f0-9]{24})/);
       if (placed) setOrderId(placed[1]);
     } catch (err) {
@@ -160,6 +185,9 @@ function Chat({ token, onLogout }: { token: string; onLogout: () => void }) {
         {waiting && <button disabled={busy} onClick={() => send("yes")}>✓ Yes, place the order</button>}
         <form onSubmit={(e) => { e.preventDefault(); send(input); }}>
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Order something…" maxLength={500} />
+          <button type="button" disabled={busy || listening} onClick={listen}>
+            {listening ? "Listening…" : "🎤"}
+          </button>
           <button disabled={busy}>Send</button>
         </form>
       </main>
