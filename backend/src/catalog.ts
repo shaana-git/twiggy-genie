@@ -6,6 +6,7 @@ import { requireUser } from "./users.js";
 
 export const searchInput = z.object({
   cuisine: z.string().optional(),
+  restaurant: z.string().optional(),
   veg: z.enum(["true", "false"]).optional(),
   maxPrice: z.coerce.number().optional(),
   minRating: z.coerce.number().optional(),
@@ -16,6 +17,8 @@ export const searchInput = z.object({
 export async function searchRestaurants(user: any, q: z.infer<typeof searchInput>) {
   let list = await Restaurant.find({ city: user.city, is_open: true }).lean();
   if (q.cuisine) list = list.filter((r) => r.cuisine.toLowerCase() === q.cuisine!.toLowerCase());
+    if (q.restaurant)
+    list = list.filter((r) => ` ${r.name.toLowerCase()} `.includes(` ${q.restaurant!.toLowerCase()} `));
   if (q.minRating) list = list.filter((r) => (r.rating ?? 0) >= q.minRating!);
 
   const dishes = await Dish.find({ restaurant_id: { $in: list.map((r) => r._id) } }).lean();
@@ -36,7 +39,7 @@ export async function searchRestaurants(user: any, q: z.infer<typeof searchInput
       return [{
         id: r._id, name: r.name, cuisine: r.cuisine, rating: r.rating,
         etaMinutes: fastest + travelMinutes(r, user), matchingDishes: matches.length,
-                dishes: matches.slice(0, 3).map((d) => ({
+                dishes: matches.slice(0, q.restaurant ? 10 : 3).map((d) => ({
           id: d._id, name: d.name, price: d.price, spice: d.spice_level ?? 0,
           etaMinutes: d.prep_minutes + travelMinutes(r, user),
         })),

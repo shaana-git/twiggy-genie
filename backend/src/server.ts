@@ -8,6 +8,7 @@ import { connectDb } from "./db.js";
 import { User, DIETS, ALLERGENS, CITIES } from "./models.js";
 import { hashToken, newToken } from "./auth.js";
 import { agent } from "./agent.js";
+import { fileURLToPath } from "node:url";
 
 const profile = z.object({
   diet: z.enum(DIETS),
@@ -24,6 +25,8 @@ app.use(mcp);
 app.use("/api", agent);
 
 app.use("/api", shop);
+
+app.use(express.static(fileURLToPath(new URL("../../frontend/dist", import.meta.url))));
 
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err instanceof AppError) return res.status(err.status).json({ error: err.message });

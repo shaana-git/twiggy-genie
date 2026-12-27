@@ -32,6 +32,7 @@ function buildServer(user: any) {
       dish: z.string().optional(),
       cuisine: z.string().optional(), veg: z.boolean().optional(), maxPrice: z.number().optional(),
       minRating: z.number().optional(), maxEta: z.number().optional(),
+      restaurant: z.string().optional(),
     }),
     outputSchema: z.object({ restaurants: z.array(z.object({
       id: z.string(), name: z.string(), cuisine: z.string(), rating: z.number().optional(),
