@@ -7,6 +7,7 @@ import { z } from "zod";
 import { connectDb } from "./db.js";
 import { User, DIETS, ALLERGENS, CITIES } from "./models.js";
 import { hashToken, newToken } from "./auth.js";
+import { agent } from "./agent.js";
 
 const profile = z.object({
   diet: z.enum(DIETS),
@@ -20,6 +21,7 @@ app.use(express.json());
 app.use("/api", users);
 app.use("/api", catalog);
 app.use(mcp);
+app.use("/api", agent);
 
 app.use("/api", shop);
 

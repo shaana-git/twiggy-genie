@@ -10,6 +10,7 @@ export const searchInput = z.object({
   maxPrice: z.coerce.number().optional(),
   minRating: z.coerce.number().optional(),
   maxEta: z.coerce.number().optional(),
+  dish: z.string().optional(),
 });
 
 export async function searchRestaurants(user: any, q: z.infer<typeof searchInput>) {
@@ -25,6 +26,7 @@ export async function searchRestaurants(user: any, q: z.infer<typeof searchInput
         (d) =>
           d.restaurant_id === r._id &&
           !blockReason(d, user) &&
+          (!q.dish || q.dish.toLowerCase().split(/\s+/).every((w) => d.name.toLowerCase().includes(w))) &&
           (q.veg !== "true" || d.veg_type === "veg") &&
           (!q.maxPrice || d.price <= q.maxPrice) &&
           (!q.maxEta || d.prep_minutes + travelMinutes(r, user) <= q.maxEta),
@@ -34,6 +36,10 @@ export async function searchRestaurants(user: any, q: z.infer<typeof searchInput
       return [{
         id: r._id, name: r.name, cuisine: r.cuisine, rating: r.rating,
         etaMinutes: fastest + travelMinutes(r, user), matchingDishes: matches.length,
+                dishes: matches.slice(0, 3).map((d) => ({
+          id: d._id, name: d.name, price: d.price, spice: d.spice_level ?? 0,
+          etaMinutes: d.prep_minutes + travelMinutes(r, user),
+        })),
       }]; // description is left out on purpose: it is untrusted text
     })
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))

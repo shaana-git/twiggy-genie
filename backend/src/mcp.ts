@@ -29,12 +29,14 @@ function buildServer(user: any) {
   server.registerTool("search_restaurants", {
     description: "Find open restaurants in the user's city with dishes safe for their diet and allergies. maxPrice is per dish in rupees, maxEta in minutes.",
     inputSchema: z.object({
+      dish: z.string().optional(),
       cuisine: z.string().optional(), veg: z.boolean().optional(), maxPrice: z.number().optional(),
       minRating: z.number().optional(), maxEta: z.number().optional(),
     }),
     outputSchema: z.object({ restaurants: z.array(z.object({
       id: z.string(), name: z.string(), cuisine: z.string(), rating: z.number().optional(),
       etaMinutes: z.number(), matchingDishes: z.number(),
+      dishes: z.array(z.object({ id: z.string(), name: z.string(), price: z.number(), spice: z.number(), etaMinutes: z.number() })),
     })) }),
   }, async ({ veg, ...q }) => run(async () => ({
     restaurants: await searchRestaurants(user, { ...q, veg: veg ? "true" : undefined }),
