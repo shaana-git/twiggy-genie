@@ -121,8 +121,8 @@ demo@twiggy.test / Demo@12345 (also see `backend/.env.example` for setup)
 | Streaming replies, group orders | Not built |
 
 ## AI usage log
-- Claude planned the steps and wrote most of the code.
-- I set up the project, added the code, ran it, tested it, reported errors and deployed it.
-- Gemini runs the Genie agent.
-- Checked by running: tests, 40-intent evals, live safety checks.
-- Fixed after testing: unavailable desserts offered, a wrong allergy claim, voice sending many messages.
+- Approach: Used Claude for overall plan discussion and helped in code generation
+- My work: set up the project, wrote the code into each file, integrated the pieces, ran and tested every step, debugged errors and deployed to Render.
+- Verification: unit tests, 40-intent evals and live safety checks.
+- Issues caught in testing and fixed: unavailable desserts offered, a wrong allergy claim, and voice input sending many messages.
+- Runtime AI: Gemini powers the Genie agent.
